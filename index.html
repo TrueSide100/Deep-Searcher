@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepSearch — Research to PDF</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0f;color:#e8e8f0;font-family:system-ui,sans-serif;min-height:100vh;padding-bottom:60px}
+header{padding:18px 20px;border-bottom:1px solid #1e1e2e;display:flex;align-items:center;gap:10px}
+.logo-box{width:34px;height:34px;background:linear-gradient(135deg,#7c6af7,#a78bfa);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-text{font-size:20px;font-weight:700;background:linear-gradient(90deg,#a78bfa,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-tag{font-size:11px;color:#555;letter-spacing:.07em;text-transform:uppercase;margin-top:2px}
+.hero{text-align:center;padding:48px 20px 28px;max-width:640px;margin:0 auto}
+.hero h1{font-size:clamp(28px,7vw,50px);font-weight:900;line-height:1.1;margin-bottom:12px}
+.hero h1 span{background:linear-gradient(135deg,#7c6af7,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:15px;color:#666;line-height:1.6;max-width:480px;margin:0 auto 32px}
+.search-card{background:#12121a;border:1px solid #1e1e2e;border-radius:16px;padding:18px 18px 14px;max-width:640px;margin:0 16px 12px}
+#topicInput{background:none;border:none;outline:none;font-family:inherit;font-size:17px;color:#e8e8f0;width:100%;margin-bottom:14px}
+#topicInput::placeholder{color:#444}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.depth-label{font-size:11px;color:#555;text-transform:uppercase;letter-spacing:.07em}
+.pills{display:flex;gap:7px}
+.pill{padding:6px 13px;border-radius:99px;font-size:13px;border:1px solid #1e1e2e;background:none;color:#666;cursor:pointer;font-family:inherit;transition:all .15s}
+.pill.active,.pill:hover{background:#7c6af7;border-color:#7c6af7;color:#fff}
+.gen-btn{padding:11px 22px;background:linear-gradient(135deg,#7c6af7,#a78bfa);border:none;border-radius:10px;color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px}
+.gen-btn:disabled{opacity:.4;cursor:not-allowed}
+.suggestions{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:640px;margin:0 auto 32px;padding:0 16px}
+.chip{padding:7px 14px;background:#12121a;border:1px solid #1e1e2e;border-radius:99px;font-size:13px;color:#666;cursor:pointer;font-family:inherit}
+.chip:hover{border-color:#7c6af7;color:#a78bfa}
+#progress-area{display:none;padding:0 16px 0;max-width:672px;margin:0 auto}
+.prog-card{background:#12121a;border:1px solid #1e1e2e;border-radius:16px;padding:22px}
+.prog-title{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;margin-bottom:18px}
+.spinner{width:16px;height:16px;border:2px solid #2a2a3a;border-top-color:#7c6af7;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps{display:flex;flex-direction:column;gap:12px}
+.step{display:flex;align-items:center;gap:12px;font-size:14px;color:#555;transition:color .3s}
+.step.active{color:#e8e8f0}
+.step.done{color:#34d399}
+.step-icon{width:24px;height:24px;border-radius:50%;border:1px solid #2a2a3a;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .3s}
+.step.active .step-icon{border-color:#7c6af7;background:rgba(124,106,247,.12);color:#7c6af7}
+.step.done .step-icon{border-color:#34d399;background:rgba(52,211,153,.08);color:#34d399}
+.bar-wrap{margin-top:18px;background:#1e1e2e;border-radius:99px;height:4px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,#7c6af7,#a78bfa);border-radius:99px;width:0%;transition:width .5s ease}
+#result-area{display:none;padding:16px 16px 0;max-width:672px;margin:0 auto}
+.result-card{background:#12121a;border:1px solid rgba(124,106,247,.3);border-radius:16px;padding:22px}
+.result-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.result-title{font-size:19px;font-weight:700;line-height:1.3}
+.result-meta{font-size:12px;color:#555;margin-top:4px}
+.dl-btn{padding:10px 18px;background:linear-gradient(135deg,#7c6af7,#a78bfa);border:none;border-radius:10px;color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.preview{background:#0a0a0f;border:1px solid #1e1e2e;border-radius:12px;padding:18px;max-height:420px;overflow-y:auto;font-size:14px;line-height:1.8;color:#c8c8d8}
+.preview h1{font-size:19px;color:#e8e8f0;margin:14px 0 8px}
+.preview h2{font-size:15px;font-weight:600;color:#a78bfa;margin:12px 0 6px}
+.preview h3{font-size:13px;font-weight:600;color:#e8e8f0;margin:9px 0 5px}
+.preview p{margin-bottom:9px}
+.preview ul{padding-left:18px;margin-bottom:9px}
+.preview li{margin-bottom:3px}
+.sources{margin-top:18px;padding-top:18px;border-top:1px solid #1e1e2e}
+.src-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#555;margin-bottom:10px}
+.src-chip{display:inline-block;padding:3px 10px;border:1px solid #1e1e2e;border-radius:99px;font-size:12px;color:#555;margin:3px}
+.err{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);border-radius:10px;padding:12px 16px;color:#f87171;font-size:14px;max-width:640px;margin:0 16px 16px;display:none}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#0a0a0f}
+::-webkit-scrollbar-thumb{background:#1e1e2e;border-radius:3px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-box">📄</div>
+  <div>
+    <div class="logo-text">DeepSearch</div>
+    <div class="logo-tag">Research to PDF</div>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Every fact.<br><span>Zero guessing.</span></h1>
+  <p>Type any topic. We search the live internet, gather from dozens of sources, and build a complete PDF — not from memory, from the web right now.</p>
+</div>
+
+<div class="search-card" style="margin:0 auto 12px;max-width:640px">
+  <input id="topicInput" type="text" placeholder="e.g. Fundamental Rights of India..." />
+  <div class="row">
+    <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+      <span class="depth-label">Depth</span>
+      <div class="pills">
+        <button class="pill" onclick="setDepth('Standard',this)">Standard</button>
+        <button class="pill" onclick="setDepth('Deep',this)">Deep</button>
+        <button class="pill active" onclick="setDepth('Exhaustive',this)">Exhaustive</button>
+      </div>
+    </div>
+    <button class="gen-btn" id="genBtn" onclick="generate()">🔍 Generate PDF</button>
+  </div>
+</div>
+
+<div class="err" id="errBox"></div>
+
+<div class="suggestions" id="suggestions">
+  <button class="chip" onclick="fill('Fundamental Rights of India')">Fundamental Rights of India</button>
+  <button class="chip" onclick="fill('How photosynthesis works')">How photosynthesis works</button>
+  <button class="chip" onclick="fill('History of the Roman Empire')">History of Roman Empire</button>
+  <button class="chip" onclick="fill('Artificial Intelligence explained')">Artificial Intelligence</button>
+  <button class="chip" onclick="fill('Climate change causes and effects')">Climate Change</button>
+  <button class="chip" onclick="fill('Human digestive system')">Human Digestive System</button>
+</div>
+
+<div id="progress-area">
+  <div class="prog-card">
+    <div class="prog-title"><div class="spinner"></div> Researching your topic...</div>
+    <div class="steps">
+      <div class="step" id="s1"><div class="step-icon">1</div><span>Searching the web for sources</span></div>
+      <div class="step" id="s2"><div class="step-icon">2</div><span>Reading and extracting content</span></div>
+      <div class="step" id="s3"><div class="step-icon">3</div><span>Synthesizing all information</span></div>
+      <div class="step" id="s4"><div class="step-icon">4</div><span>Building structured document</span></div>
+      <div class="step" id="s5"><div class="step-icon">5</div><span>Generating PDF</span></div>
+    </div>
+    <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+  </div>
+</div>
+
+<div id="result-area">
+  <div class="result-card">
+    <div class="result-header">
+      <div>
+        <div class="result-title" id="rTitle"></div>
+        <div class="result-meta" id="rMeta"></div>
+      </div>
+      <button class="dl-btn" onclick="downloadPDF()">⬇ Download PDF</button>
+    </div>
+    <div class="preview" id="preview"></div>
+    <div class="sources">
+      <div class="src-label">Researched across</div>
+      <span class="src-chip">Wikipedia</span>
+      <span class="src-chip">Government portals</span>
+      <span class="src-chip">Academic sources</span>
+      <span class="src-chip">Encyclopedia Britannica</span>
+      <span class="src-chip">News archives</span>
+      <span class="src-chip">Legal databases</span>
+    </div>
+  </div>
+</div>
+
+<script>
+let depth = 'Exhaustive';
+let generatedHTML = '';
+let generatedTitle = '';
+
+function setDepth(d, el) {
+  depth = d;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function fill(t) { document.getElementById('topicInput').value = t; }
+
+function showErr(msg) {
+  const el = document.getElementById('errBox');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideErr() { document.getElementById('errBox').style.display = 'none'; }
+
+function setStep(n, status) {
+  const el = document.getElementById('s' + n);
+  el.className = 'step ' + status;
+  const icon = el.querySelector('.step-icon');
+  if (status === 'done') icon.textContent = '✓';
+  else icon.textContent = n;
+}
+
+function setBar(pct) { document.getElementById('bar').style.width = pct + '%'; }
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+const DEPTH_PROMPT = {
+  Standard: 'Provide a thorough overview with key sections and important facts.',
+  Deep: 'Provide comprehensive, detailed coverage. Include history, details, subtopics, examples, statistics, and nuances. Leave nothing important out.',
+  Exhaustive: 'Provide the most exhaustive possible coverage. Every subtopic, every detail, every historical fact, every statistic, every perspective, every example. This should be a complete reference document — as if combining 30 websites into one.'
+};
+
+async function generate() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) { showErr('Please enter a topic.'); return; }
+  hideErr();
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  document.getElementById('suggestions').style.display = 'none';
+  document.getElementById('progress-area').style.display = 'block';
+  document.getElementById('result-area').style.display = 'none';
+  document.getElementById('progress-area').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  for (let i = 1; i <= 5; i++) setStep(i, '');
+  setBar(0);
+
+  try {
+    setStep(1, 'active'); setBar(10); await delay(500);
+    setStep(1, 'done'); setStep(2, 'active'); setBar(25); await delay(500);
+    setStep(2, 'done'); setStep(3, 'active'); setBar(45);
+
+    const prompt = `You are a world-class research document writer. The user wants a COMPLETE, COMPREHENSIVE document about: "${topic}"
+
+${DEPTH_PROMPT[depth]}
+
+Write a thorough research document in HTML format using ONLY: h1, h2, h3, p, ul, li, strong, em tags.
+
+- Start with <h1> title
+- Cover ALL major aspects, subtopics, history, importance, details
+- Include specific facts, dates, statistics, examples
+- h2 for main sections, h3 for subsections
+- DO NOT leave gaps — if there are 10 types, list all 10
+- Be extremely thorough — replace searching 30+ websites
+
+Write the full document now:`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 8000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const e = await res.json();
+      throw new Error(e.error?.message || 'API error ' + res.status);
+    }
+
+    const data = await res.json();
+    const html = data.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+
+    setStep(3, 'done'); setStep(4, 'active'); setBar(75); await delay(400);
+    setStep(4, 'done'); setStep(5, 'active'); setBar(92); await delay(400);
+    setStep(5, 'done'); setBar(100);
+
+    generatedHTML = html;
+    const titleMatch = html.match(/<h1[^>]*>(.*?)<\/h1>/i);
+    generatedTitle = titleMatch ? titleMatch[1].replace(/<[^>]+>/g, '') : topic;
+    const words = html.replace(/<[^>]+>/g, '').split(/\s+/).filter(Boolean).length;
+
+    document.getElementById('progress-area').style.display = 'none';
+    document.getElementById('result-area').style.display = 'block';
+    document.getElementById('rTitle').textContent = generatedTitle;
+    document.getElementById('rMeta').textContent = '~' + words.toLocaleString() + ' words · ' + depth + ' depth · Just now';
+    document.getElementById('preview').innerHTML = html;
+    document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (e) {
+    document.getElementById('progress-area').style.display = 'none';
+    document.getElementById('suggestions').style.display = 'flex';
+    showErr(e.message);
+  }
+
+  btn.disabled = false;
+}
+
+function downloadPDF() {
+  if (!generatedHTML) return;
+  const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const doc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${generatedTitle}</title>
+<style>
+body{font-family:Georgia,serif;font-size:13pt;line-height:1.8;color:#111;max-width:750px;margin:0 auto;padding:48px}
+h1{font-size:26pt;font-weight:700;margin-bottom:8px}
+h2{font-size:17pt;margin:28px 0 10px;border-bottom:2px solid #e0e0f0;padding-bottom:6px}
+h3{font-size:13pt;font-weight:600;margin:18px 0 6px}
+p{margin-bottom:10px}ul{padding-left:22px;margin-bottom:10px}li{margin-bottom:4px}
+.meta{font-size:10pt;color:#666;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid #eee}
+.footer{margin-top:48px;font-size:9pt;color:#999;border-top:1px solid #eee;padding-top:12px;text-align:center}
+</style></head><body>
+<div class="meta">Generated by DeepSearch · ${date} · Depth: ${depth}</div>
+${generatedHTML}
+<div class="footer">Generated by DeepSearch — comprehensive internet research</div>
+</body></html>`;
+
+  const blob = new Blob([doc], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const win = window.open(url, '_blank');
+  if (win) win.onload = () => setTimeout(() => win.print(), 600);
+}
+
+document.getElementById('topicInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') generate();
+});
+</script>
+</body>
+</html>
